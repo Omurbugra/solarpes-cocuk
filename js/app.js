@@ -458,7 +458,8 @@ function placePins() {
     _p.copy(pn.p).project(camera);
     const x = (_p.x * 0.5 + 0.5) * w, y = (-_p.y * 0.5 + 0.5) * h;
     const off = _p.z > 1 || x < -40 || x > w + 40 || y < -40 || y > h + 40;
-    pn.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    // transform değil translate: hover/basma ölçeği (scale) transform'dan önce uygulanır, konumu da büyütüp pini kaçırıyordu
+    pn.el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
     pn.el.style.visibility = off ? 'hidden' : '';
     pn.el.classList.toggle('hid', pn.hid);
   }

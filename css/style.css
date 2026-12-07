@@ -122,7 +122,7 @@ img { max-width: 100%; height: auto; }
   width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: 50%;
   background: var(--yellow); color: var(--ink); display: grid; place-items: center;
   box-shadow: 0 0 0 4px rgba(255, 255, 255, .85), 0 6px 14px rgba(0, 0, 0, .3);
-  transition: opacity .25s, transform .2s, background .2s; will-change: transform;
+  transition: opacity .25s, scale .15s, background .2s; will-change: translate;
 }
 .pin::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--yellow); animation: ring 2s ease-out infinite; }
 @keyframes ring { from { transform: scale(.8); opacity: .9; } to { transform: scale(1.6); opacity: 0; } }
@@ -150,7 +150,7 @@ img { max-width: 100%; height: auto; }
 .leak.done::after { right: 4px; top: 4px; }
 .leak.cur::after { background: var(--yellow); }
 
-.legend { position: absolute; left: 76px; top: 20px; z-index: 3; display: flex; align-items: center; gap: 8px; color: #fff; font-weight: 700; font-size: 14px; }
+.legend { position: absolute; left: var(--gx); top: 158px; z-index: 3; display: flex; align-items: center; gap: 8px; color: #fff; font-weight: 700; font-size: 14px; }
 .legend[hidden] { display: none; }
 .legend i { width: 150px; height: 12px; border-radius: 8px; background: linear-gradient(90deg, #1a1060, #5b2a9c, #c43c7a, #f2753a, #ffd84a, #fffbe0); }
 
@@ -457,7 +457,7 @@ html[lang="tr"] .lang-en, html[lang="en"] .lang-tr { display: none; }
   .dcard { position: relative; inset: auto; transform: none !important; order: calc(-1 * var(--d)); }
   .dcard:not(.front) .pscroll { display: none; }
   .dock { position: relative; inset: auto; border-radius: 0; box-shadow: none; }
-  .legend { left: 12px; top: 120px; }
+  .legend { left: 12px; top: 184px; }
   .legend i { width: 90px; }
   .prog { flex: none; }
   .ft-eu { flex-direction: column; align-items: flex-start; }
