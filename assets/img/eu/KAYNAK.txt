@@ -1,0 +1,11 @@
+AB görünürlük logoları (işbirliği logosu, "Co-funded by the European Union" / "Avrupa Birliği tarafından eş-finanse edilmektedir").
+Kaynak: AB Türkiye Delegasyonu, Visibility Guidelines sayfası, "Co-funded by the European Union" logo paketi
+https://www.eeas.europa.eu/sites/default/files/documents/2023/ESFINANSE_LOGO.zip  (indirildi 2026-11-22)
+Dosyalar paketten değiştirilmeden yalnız yeniden adlandırıldı (AB amblemi değiştirilemez):
+  eu-cofunded-tr.png        <- TR_EU_LOGOS_2_08032023_logo_siyah_tr.png   (açık zemin)
+  eu-cofunded-en.png        <- TR_EU_LOGOS_2_08032023_logo_black_en.png   (açık zemin)
+  eu-cofunded-tr-white.png  <- TR_EU_LOGOS_2_08032023_logo_beyaz_tr.png   (koyu zemin)
+  eu-cofunded-en-white.png  <- TR_EU_LOGOS_2_08032023_logo_white_en.png   (koyu zemin)
+Kural (AB Delegasyonu): Temmuz 2022 sonrası sözleşmeler bu işbirliği logosunu kullanır; amblem ve finansman ifadesi ayrılmaz,
+yanına program/proje adı konmaz, başka logolar AB amblemi kadar ya da daha küçük olur; ifade fontu Arial.
+Finansman notu metni CCGP İzleme Rehberi'ndeki şablondan uyarlandı (Bu yayın Avrupa Birliği tarafından eş-finansmanla desteklenmiştir ...).

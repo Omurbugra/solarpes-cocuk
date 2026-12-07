@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Güneşli Ev · SolarPES Çocuk</title>
+<meta name="description" content="SolarPES çocuk sayfası: güneş panelli, elektrikli araçlı bir evi 3B keşfet, bir günü izle, ısı kaçaklarını bul.">
+<link rel="icon" href="assets/img/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400..900;1,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<a class="skip" href="#kesfet" data-i18n="skip">İçeriğe geç</a>
+
+
+<main>
+  <section class="explorer" id="kesfet" aria-label="3B ev">
+    <header class="scene-top">
+      <div class="scene-head">
+        <h1 data-i18n="heroTitle">Bu ev güneşle yaşıyor!</h1>
+        <div class="tabs" role="tablist">
+          <button role="tab" class="tab c-yellow" data-mode="house" aria-selected="true"><span class="num">1</span><span data-i18n="modeHouse">Keşfet</span></button>
+          <button role="tab" class="tab c-teal" data-mode="day" aria-selected="false"><span class="num">2</span><span data-i18n="modeDay">Bir gün</span></button>
+          <button role="tab" class="tab c-pink" data-mode="hunt" aria-selected="false"><span class="num">3</span><span data-i18n="modeHunt">Isı kaçağı avı</span></button>
+          <span class="prog" id="progHouse"></span>
+        </div>
+      </div>
+      <div class="scene-brand">
+        <a class="albumlink" href="#album" data-i18n="navAlbum">Çıkartmalar</a>
+        <button class="lang" id="langBtn" type="button" data-i18n="lang" data-i18n-aria="langAria" aria-label="Switch to English">EN</button>
+        <span class="logo"><img src="assets/img/logo.png" width="320" height="324" alt=""><b>SolarPES</b></span>
+      </div>
+    </header>
+    <div class="stage" id="stage">
+      <div class="gl" id="gl"></div>
+      <div class="pins" id="pins"></div>
+      <div class="loader" id="loader"><div class="sunload"></div><p data-i18n="loading">Ev hazırlanıyor…</p><div class="bar"><i id="ldBar"></i></div></div>
+      <p class="hint" id="hint" data-i18n="hintHouse"></p>
+      <div class="zoom">
+        <button type="button" id="zIn" data-i18n-aria="hintZoom" aria-label="Yakınlaştır">+</button>
+        <button type="button" id="zOut" data-i18n-aria="hintZoomOut" aria-label="Uzaklaştır">−</button>
+        <button type="button" id="zHome" data-i18n-aria="home" aria-label="Baştan bak"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h11v-9"/></svg></button>
+      </div>
+      <div class="legend" id="irLegend" hidden><span data-i18n="legendCold">soğuk</span><i></i><span data-i18n="legendHot">sıcak</span></div>
+
+      <!-- yan panel: moda göre içerik değişir -->
+      <aside class="panel" id="panel" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <section class="album wrap" id="album">
+    <div class="sec-head">
+      <h2 data-i18n="albumTitle">Çıkartma albümü</h2>
+      <p data-i18n="albumLead"></p>
+      <p class="count"><b id="albumN">0</b> / <span id="albumT">16</span> <span data-i18n="albumOf">çıkartma</span></p>
+    </div>
+    <div class="stickers" id="stickers"></div>
+    <button class="btn-link" id="resetBtn" type="button" data-i18n="reset">Albümü sıfırla</button>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="ft-line">
+      <p class="ft-word">SolarPES</p>
+      <p class="ft-say" data-i18n="ftSay"></p>
+    </div>
+    <p class="ft-legal" data-i18n="ftLegal"></p>
+    <div class="ft-eu">
+      <img class="eu-logo lang-tr" src="assets/img/eu/eu-cofunded-tr-white.png" width="1676" height="890" alt="Türkiye ve Avrupa Birliği bayrakları. Avrupa Birliği tarafından eş-finanse edilmektedir.">
+      <img class="eu-logo lang-en" src="assets/img/eu/eu-cofunded-en-white.png" width="1676" height="890" alt="Flags of Türkiye and the European Union. Co-funded by the European Union.">
+      <p data-i18n="ftEu"></p>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
