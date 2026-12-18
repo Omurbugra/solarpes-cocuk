@@ -106,7 +106,6 @@ export default function init(api) {
   const label = () => { btn.innerHTML = SUN_IC + `<span>${t('tourBtn')}</span>`; btn.setAttribute('aria-label', t('tourAria')); };
   label();
   $('langBtn').before(btn);
-  btn.onclick = () => run();
 
   const ready = async () => { for (let k = 0; k < 100 && !api.stage.classList.contains('ready'); k++) await sleep(100); };
   const mode = (m) => async () => { if (api.mode !== m) { api.setMode(m); await sleep(750); } };
@@ -197,21 +196,29 @@ export default function init(api) {
   };
   const introSeen = () => { try { return JSON.parse(localStorage.getItem(INTRO) || '{}'); } catch { return {}; } };
   let introT = 0;
+  function playIntro(m) {
+    if (!INTROS[m] || ctl) return;
+    clearTimeout(introT);
+    localStorage.setItem(INTRO, JSON.stringify({ ...introSeen(), [m]: 1 }));
+    offerEl?.remove(); offerEl = null;
+    const steps = INTROS[m].map((s) => ({ ...s, title: () => t(`tour_${s.n}t`), text: () => t(`tour_${s.n}`) }));
+    ctl = startTour(steps, {
+      labels: { next: t('tour_next'), back: t('tour_back'), done: t('tour_go'), close: t('tour_close'), tryIt: t('tour_tryIt') },
+      onEnd: () => { ctl = null; if (m === 'day' && api.mode === 'day') api.dayTab('now'); },
+    });
+  }
   function intro(m) {
     clearTimeout(introT);
     if (!INTROS[m] || ctl || api.navigating || location.hash === '#admin' || introSeen()[m]) return;
-    introT = setTimeout(() => {
-      if (api.mode !== m || ctl) return;
-      localStorage.setItem(INTRO, JSON.stringify({ ...introSeen(), [m]: 1 }));
-      offerEl?.remove(); offerEl = null;
-      const steps = INTROS[m].map((s) => ({ ...s, title: () => t(`tour_${s.n}t`), text: () => t(`tour_${s.n}`) }));
-      ctl = startTour(steps, {
-        labels: { next: t('tour_next'), back: t('tour_back'), done: t('tour_go'), close: t('tour_close'), tryIt: t('tour_tryIt') },
-        onEnd: () => { ctl = null; if (m === 'day' && api.mode === 'day') api.dayTab('now'); },
-      });
-    }, 1100);
+    introT = setTimeout(() => { if (api.mode === m && !ctl) playIntro(m); }, 1100);
   }
   api.hook('mode', intro);
+  // Tur tuşu: oyun sayfasındaysan o oyunun tanıtımını yeniden oynatır, Keşfet'te tam turu başlatır.
+  btn.onclick = () => {
+    if (ctl) return;
+    if (INTROS[api.mode]) { offerEl?.remove(); offerEl = null; localStorage.setItem(SEEN, '1'); playIntro(api.mode); }
+    else run();
+  };
 
   api.hook('lang', () => {
     label();

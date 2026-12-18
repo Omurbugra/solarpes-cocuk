@@ -80,8 +80,16 @@ renderer.shadowMap.autoUpdate = false;
 glBox.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+// Ortam yansıması: geçici oda sahnesi ve üretici iş bitince bellekten atılır; doku, 3B bağlamı
+// geri geldiğinde yenisiyle değiştirilmek üzere saklanır.
+function createEnvironment() {
+  const gen = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
+  const target = gen.fromScene(room, 0.04);
+  room.dispose?.(); gen.dispose();
+  return target;
+}
+let envTarget = createEnvironment();
+scene.environment = envTarget.texture;
 scene.environmentIntensity = 0.45;
 
 const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 600);
@@ -681,7 +689,8 @@ function simRun(o) {
   }
   res.peak = Math.max(...res.steps.map((s) => s.pv));
   res.maxY = Math.max(res.peak, ...res.steps.map((s) => s.need), 1);
-  if (simMemo.size > 4000) simMemo.clear();
+  // en fazla 128 sonuç tutulur (en eskisi atılır): eskiden 4000 sonuç birikip onlarca MB bellek tutuyordu
+  if (simMemo.size >= 128) simMemo.delete(simMemo.keys().next().value);
   simMemo.set(key, res);
   return res;
 }
@@ -950,11 +959,22 @@ function demoDevices() {
   const plan = panel.querySelector('.plan');
   demoing = true;
   cue(plan, 'cue', per + lag * devs.length);
-  let stop = false;
-  plan.addEventListener('pointerdown', () => { stop = true; }, { once: true });
-  const end = () => { for (const d of devs) day.dev[d.key] = h0[d.key]; demoing = false; redrawChart(); updateDay(); };
+  // Kullanıcı bloğa dokunursa demo, onun hareketi işlenmeden önce (yakalama aşamasında) biter; böylece
+  // bekleyen demo karesi eski saatleri geri yazıp çocuğun ilk hareketini silmez.
+  let stopped = false;
+  const end = () => {
+    if (stopped) return;
+    stopped = true;
+    plan.removeEventListener('pointerdown', end, true);
+    plan.removeEventListener('keydown', end, true);
+    for (const d of devs) day.dev[d.key] = h0[d.key];
+    demoing = false; redrawChart(); updateDay();
+  };
+  plan.addEventListener('pointerdown', end, true);
+  plan.addEventListener('keydown', end, true);
   const step = (now) => {
-    if (stop || mode !== 'day' || day.tab !== 'plan' || !plan.isConnected) return end();
+    if (stopped) return;
+    if (mode !== 'day' || day.tab !== 'plan' || !plan.isConnected) return end();
     let live = false;
     devs.forEach((d, i) => {
       const k = THREE.MathUtils.clamp((now - t0 - i * lag) / per, 0, 1);
@@ -1298,7 +1318,7 @@ renderer.domElement.addEventListener('webglcontextlost', (e) => {
 renderer.domElement.addEventListener('webglcontextrestored', () => {
   glLost = false;
   clearTimeout(glLostT);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  envTarget.dispose(); envTarget = createEnvironment(); scene.environment = envTarget.texture;
   renderer.shadowMap.needsUpdate = true;
   invalidate(true);
 });
