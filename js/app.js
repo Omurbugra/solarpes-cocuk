@@ -524,9 +524,15 @@ function band(color, ic, title, sub, closable) {
 /* --- keşfet --- */
 function introPanel() {
   panel.className = 'panel';
+  // Uzun ve kısa başlıkları yalnızca keşif kartında eşleştir.
+  const rows = [
+    ['pv', 'roof'], ['heatpump', 'shading'], ['ev', 'trees'],
+    ['battery', 'window'], ['grid', 'wall'],
+  ];
+  const chip = (key) => `<button class="chip ${prog.topics[key] ? 'done' : ''}" data-k="${key}"><i>${icon(TOPIC[key].icon)}</i>${TT(key).name}</button>`;
   panel.innerHTML = band('yellow', 'house', t('pickTitle'), `${Object.keys(prog.topics).length} / ${TOPICS.length} ${t('found')}`) +
-    `<div class="pbody"><p>${t('pickText')}</p><div class="chips">${TOPICS.map((tp) =>
-      `<button class="chip ${prog.topics[tp.key] ? 'done' : ''}" data-k="${tp.key}"><i>${icon(tp.icon)}</i>${TT(tp.key).name}</button>`).join('')}</div></div>`;
+    `<div class="pbody"><p>${t('pickText')}</p><div class="topic-rows">${rows.map(row =>
+      `<div class="chips">${row.map(chip).join('')}</div>`).join('')}</div></div>`;
   panel.querySelectorAll('.chip').forEach((b) => (b.onclick = () => openTopic(b.dataset.k)));
 }
 function openTopic(k) {
@@ -1170,7 +1176,7 @@ const api = {
   openTopic: (k) => openTopic(k),
   albumItems, simRun, pvParts, sunAt, sunTimes, applySun, setView, setMode, setSeason, renderPanel, updateDay, redrawChart,
   setDay(o) { Object.assign(day, o); },
-  cue, demoRange,
+  cue, demoRange, calm,
   invalidate,
 };
 for (const [k, on] of Object.entries(FEATURES)) {

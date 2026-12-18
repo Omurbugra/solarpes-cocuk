@@ -3,5 +3,5 @@ export const FEATURES = {
   challenges: true,   // Bir gün → "Kendi gününü kur" meydan okumaları (feat-challenges.js)
   shadow: true,       // 4. sekme: Gölge dedektifi (feat-shadow.js)
   certificate: true,  // Albüm tamamlanınca isimli sertifika (feat-certificate.js)
-  lessons: true,      // Sayfa sonu: "Derslerde seni neler bekliyor?" çevirmeli kartlar (feat-lessons.js)
+  lessons: true,      // Albümün üstünde "Ders yolu": 30 soruluk oyun tahtası (feat-lessons.js, sorular quiz-data.js)
 };
