@@ -9,10 +9,13 @@ const S = {
     ceOpen: 'Bütün çıkartmaları topladın. Adını yaz, sertifikanı al.',
     ceName: 'Adın', ceGo: 'Sertifikamı göster',
     ceHead: 'Enerji Dedektifi Sertifikası',
-    ceBody: 'güneşli evi baştan sona keşfetti, enerjinin yolunu izledi, ısı kaçaklarını buldu ve albümündeki bütün çıkartmaları topladı.',
-    ceCount: 'çıkartma',
+    ceTo: 'Bu sertifika şu enerji dedektifine verilir:',
+    ceB_topics: 'evdeki enerji noktalarını keşfetti', ceB_day: 'bir günün enerjisini planladı', ceB_hunt: 'ısı kaçaklarını buldu',
+    ceB_shadow: 'gölgelerin sırrını çözdü', ceB_lessons: 'Ders yolunu bitirdi', ceB_and: 've', ceB_end: 'albümündeki bütün çıkartmaları topladı.',
+    ceCount: 'çıkartma', ceColor: 'Sertifika rengi',
     cePrint: 'İndir (PDF)', ceClose: 'Kapat', ceMaking: 'Hazırlanıyor…', ceFail: 'Sertifika indirilemedi, lütfen tekrar dene.', ceFile: 'sertifika',
-    ceFoot: 'SolarPES · Güneşli Ev',
+    ceFoot: 'SolarPES',
+    ceCols: ['Sarı', 'Turuncu', 'Kırmızı', 'Pembe', 'Mor', 'Lacivert', 'Mavi', 'Turkuaz', 'Yeşil', 'Altın'],
   },
   en: {
     ceLockT: 'Your certificate is waiting',
@@ -22,13 +25,22 @@ const S = {
     ceOpen: 'You collected every sticker. Type your name and get your certificate.',
     ceName: 'Your name', ceGo: 'Show my certificate',
     ceHead: 'Energy Detective Certificate',
-    ceBody: 'explored the sunny house from top to bottom, followed the energy, found the heat leaks and collected every sticker in the album.',
-    ceCount: 'stickers',
+    ceTo: 'This certificate is awarded to the energy detective',
+    ceB_topics: 'explored the energy spots of the house', ceB_day: 'planned a day of energy', ceB_hunt: 'found the heat leaks',
+    ceB_shadow: 'cracked the secret of shadows', ceB_lessons: 'finished the Lesson trail', ceB_and: 'and', ceB_end: 'collected every sticker in the album.',
+    ceCount: 'stickers', ceColor: 'Certificate colour',
     cePrint: 'Download (PDF)', ceClose: 'Close', ceMaking: 'Preparing…', ceFail: 'The certificate could not be downloaded, please try again.', ceFile: 'certificate',
-    ceFoot: 'SolarPES · Sunny House',
+    ceFoot: 'SolarPES',
+    ceCols: ['Yellow', 'Orange', 'Red', 'Pink', 'Purple', 'Navy', 'Blue', 'Teal', 'Green', 'Gold'],
   },
 };
-const NAME_KEY = 'solarpes-kids-name';
+const NAME_KEY = 'solarpes-kids-name', COLOR_KEY = 'solarpes-kids-certcolor';
+// 10 renk: f = kalın çerçeve, a = kesik çizgi ve isim rengi
+const THEMES = [
+  { f: '#ffc83d', a: '#ff8a3d' }, { f: '#ff8a3d', a: '#d9541c' }, { f: '#ef4b4b', a: '#b8282b' }, { f: '#ff6f91', a: '#d23c66' },
+  { f: '#9b6bd6', a: '#6b3fb3' }, { f: '#26317a', a: '#3b4bc4' }, { f: '#5bb8f0', a: '#1d7fc2' }, { f: '#16a596', a: '#0c7a6e' },
+  { f: '#8cc63f', a: '#4c8c18' }, { f: '#d4a73c', a: '#8f6a14' },
+];
 const CSS = `
 .cert-box { margin-top: 28px; border-radius: 26px; padding: 22px 26px; display: grid; grid-template-columns: 72px 1fr auto; gap: 6px 20px; align-items: center;
   background: #fff; box-shadow: var(--shadow); border: 3px dashed #e2d6bf; }
@@ -41,26 +53,17 @@ const CSS = `
 .cert-box .act { grid-row: span 2; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .cert-box input { font: inherit; font-weight: 700; border: 2px solid var(--ink); border-radius: 999px; padding: 10px 16px; width: 210px; background: #fff; }
 .cert-box .left { font-weight: 900; font-size: 28px; color: var(--orange); }
-.cert-ov { position: fixed; inset: 0; z-index: 70; background: rgba(13, 18, 45, .6); display: grid; place-items: center; padding: 70px 20px 20px; animation: toastIn .3s; }
-.cert { position: relative; width: min(820px, 100%, calc((100vh - 90px) * 1.414)); aspect-ratio: 1.414; background: #fffdf6; border-radius: 18px; padding: 5% 7%;
-  display: grid; align-content: center; justify-items: center; text-align: center; gap: 2.2%;
-  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .5); border: 14px solid var(--yellow); outline: 3px dashed var(--orange); outline-offset: -26px; }
-.cert .kick { margin: 0; }
-.cert h2 { font-size: clamp(22px, 4vw, 40px); font-weight: 900; }
-.cert .nm { font-size: clamp(26px, 5.4vw, 56px); font-weight: 900; color: var(--orange); border-bottom: 3px solid var(--ink); padding: 0 24px 4px; min-width: 50%; }
-.cert p { max-width: 34em; font-size: clamp(14px, 1.8vw, 18px); color: var(--ink2); }
-.cert .row { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; max-width: 92%; }
-.cert .row .st { width: clamp(22px, 3.4vw, 34px); height: clamp(22px, 3.4vw, 34px); }
-.cert .meta { display: flex; gap: 24px; font-weight: 800; font-size: 14px; color: var(--ink2); }
+.cert-ov { position: fixed; inset: 0; z-index: 70; background: rgba(13, 18, 45, .6); display: grid; place-content: center; justify-items: center; gap: 16px; padding: 70px 20px 20px; animation: toastIn .3s; }
+.cert { width: min(1100px, calc(100vw - 40px), calc((100vh - 170px) * 1.414)); aspect-ratio: 1.414; border-radius: 12px; overflow: hidden; background: #fff;
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .55); display: grid; place-items: center; color: var(--ink2); font-weight: 800; }
+.cert canvas { width: 100%; height: 100%; display: block; }
 .cert-btns { position: fixed; top: 16px; right: 20px; display: flex; gap: 8px; z-index: 1; }
-@media print {
-  @page { size: A4 landscape; margin: 10mm; }
-  body > *:not(.cert-ov) { display: none !important; }
-  .cert-ov { position: static; background: none; padding: 0; animation: none; }
-  .cert { width: 100%; box-shadow: none; }
-  .cert-btns { display: none; }
-}
-@media (max-width: 700px) { .cert-box { grid-template-columns: 56px 1fr; } .cert-box .ico { width: 56px; height: 56px; } .cert-box .act { grid-column: 1 / -1; grid-row: auto; justify-content: flex-start; } }
+.cert-cols { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 10px 14px; border-radius: 999px; background: #fff; box-shadow: var(--shadow); }
+.cert-cols button { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fff; background: var(--c); box-shadow: 0 0 0 2px var(--c2); padding: 0; transition: transform .15s; }
+.cert-cols button:hover { transform: scale(1.12); }
+.cert-cols button[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--ink); transform: scale(1.12); }
+@media (max-width: 700px) { .cert-box { grid-template-columns: 56px 1fr; } .cert-box .ico { width: 56px; height: 56px; grid-row: auto; } .cert-box p { grid-column: 1 / -1; } .cert-box .act { grid-column: 1 / -1; grid-row: auto; justify-content: flex-start; }
+  .cert-cols { border-radius: 22px; gap: 8px; } .cert-cols button { width: 30px; height: 30px; } }
 `;
 
 export default function init(api) {
@@ -88,20 +91,39 @@ export default function init(api) {
       $('ceGo').onclick = show;
     }
   }
+  const themeIx = () => { const n = +localStorage.getItem(COLOR_KEY); return n >= 0 && n < THEMES.length ? n : 0; };
   function show() {
     const name = ($('ceName')?.value || '').trim() || '…';
     const date = new Date().toLocaleDateString(api.lang === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    const names = t('ceCols');
+    let ix = themeIx();
     const ov = document.createElement('div');
     ov.className = 'cert-ov';
     ov.setAttribute('role', 'dialog');
     ov.setAttribute('aria-modal', 'true');
     ov.setAttribute('aria-label', t('ceHead'));
-    ov.innerHTML = `<div class="cert"><div class="cert-btns"><button class="btn" type="button" data-p>${t('cePrint')}</button>
+    ov.innerHTML = `<div class="cert-btns"><button class="btn" type="button" data-p>${t('cePrint')}</button>
         <button class="btn-soft" type="button" data-x>${t('ceClose')}</button></div>
-      <p class="kick">${t('ceFoot')}</p><h2>${t('ceHead')}</h2><div class="nm">${esc(name)}</div><p>${t('ceBody')}</p>
-      <div class="row">${items.map((x) => sticker(...x.ic)).join('')}</div>
-      <div class="meta"><span>${date}</span><span>${items.length} ${t('ceCount')}</span></div></div>`;
+      <div class="cert" role="img" aria-label="${esc(`${t('ceHead')}: ${name}. ${body()} ${date}`)}">${t('ceMaking')}</div>
+      <div class="cert-cols" role="group" aria-label="${t('ceColor')}">${THEMES.map((th, k) =>
+        `<button type="button" data-c="${k}" style="--c:${th.f};--c2:${th.a}" aria-label="${names[k]}" title="${names[k]}" aria-pressed="${k === ix}"></button>`).join('')}</div>`;
     document.body.appendChild(ov);
+    // ekrandaki önizleme, PDF'e giden aynı çizim: ikisi hep birebir aynı
+    const certEl = ov.querySelector('.cert');
+    let ready, seq = 0;
+    const paint = () => {
+      const my = ++seq;
+      ready = drawCert(name === '…' ? '' : name, date, THEMES[ix]);
+      ready.then((cv) => { if (my !== seq) return; certEl.textContent = ''; certEl.appendChild(cv); });
+    };
+    paint();
+    ov.querySelectorAll('[data-c]').forEach((b) => {
+      b.onclick = () => {
+        ix = +b.dataset.c; localStorage.setItem(COLOR_KEY, ix);
+        ov.querySelectorAll('[data-c]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+        paint();
+      };
+    });
     const close = () => { ov.remove(); document.removeEventListener('keydown', esc_); $('ceGo')?.focus(); };
     const esc_ = (e) => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', esc_);
@@ -110,16 +132,19 @@ export default function init(api) {
     dl.onclick = async () => {
       if (dl.disabled) return;
       dl.disabled = true; dl.textContent = t('ceMaking');
-      try { await download(name, date); } catch (e) { console.error(e); alert(t('ceFail')); }
+      try { await download(name, date, await ready); } catch (e) { console.error(e); alert(t('ceFail')); }
       dl.disabled = false; dl.textContent = t('cePrint');
     };
     ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
-    ov.querySelector('[data-p]').focus();
+    dl.focus();
   }
-  /* --- indirme: sertifika bir tuvale çizilir, tek sayfalık A4 yatay PDF olarak kaydedilir (yazıcı ayarı gerekmez) --- */
+  /* --- çizim: sertifika bir tuvale çizilir; ekranda o tuval görünür, indirirken tek sayfalık A4 yatay PDF olur --- */
   const W = 2480, H = 1754;   // A4 yatay, ~212 dpi
   const img = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
   const svgImg = (svg) => img('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" ')));
+  let logoP = null;
+  const picCache = new Map();   // çıkartma resimleri: renk değiştirirken yeniden yüklenmesin
+  const pic = (ic) => { const k = ic.join('|'); if (!picCache.has(k)) picCache.set(k, svgImg(sticker(...ic)).catch(() => null)); return picCache.get(k); };
   // roundRect her tarayıcıda yok (eski Safari): yay ile çiz
   function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   function wrap(ctx, text, maxW) {
@@ -128,45 +153,63 @@ export default function init(api) {
     if (line) out.push(line);
     return out;
   }
-  async function drawCert(name, date) {
-    const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-    const ink = css('--ink') || '#1d2752', ink2 = css('--ink2') || '#48507a', yellow = css('--yellow') || '#ffc83d', orange = css('--orange') || '#ff8a3d';
+  // sertifika metni: açık olan oyunlara göre kurulur (bir eklenti kapalıysa ondan söz edilmez)
+  function body() {
+    const F = api.FEATURES || {};
+    const parts = ['topics', 'day', 'hunt', F.shadow !== false && 'shadow', F.lessons !== false && 'lessons'].filter(Boolean).map((k) => t('ceB_' + k));
+    return `${parts.join(', ')} ${t('ceB_and')} ${t('ceB_end')}`;
+  }
+  // kalın renkli çerçeve + içte kesik çizgi, ortalı logo, başlık ve isim
+  async function drawCert(name, date, th = THEMES[0]) {
+    const css = (v, d) => getComputedStyle(document.documentElement).getPropertyValue(v).trim() || d;
+    const ink = css('--ink', '#1d2752'), ink2 = css('--ink2', '#48507a');
     const F = (w, s) => `${w} ${s}px Figtree, system-ui, sans-serif`;
-    try { await Promise.all([document.fonts.load(F(900, 80)), document.fonts.load(F(700, 40)), document.fonts.load(F(800, 30))]); } catch { /* yedek yazı tipi */ }
+    try { await Promise.all([document.fonts.load(F(900, 80)), document.fonts.load(F(600, 40)), document.fonts.load(F(800, 30))]); } catch { /* yedek yazı tipi */ }
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const c = cv.getContext('2d');
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
-    // çerçeve: sarı kalın kenar, içte turuncu kesik çizgi
     const m = 70, b = 44;
     c.fillStyle = '#fffdf6'; rr(c, m, m, W - 2 * m, H - 2 * m, 50); c.fill();
-    c.strokeStyle = yellow; c.lineWidth = b; rr(c, m + b / 2, m + b / 2, W - 2 * m - b, H - 2 * m - b, 36); c.stroke();
-    c.strokeStyle = orange; c.lineWidth = 8; c.setLineDash([28, 18]);
+    c.strokeStyle = th.f; c.lineWidth = b; rr(c, m + b / 2, m + b / 2, W - 2 * m - b, H - 2 * m - b, 36); c.stroke();
+    c.strokeStyle = th.a; c.lineWidth = 8; c.setLineDash([28, 18]);
     rr(c, m + b + 36, m + b + 36, W - 2 * (m + b + 36), H - 2 * (m + b + 36), 20); c.stroke(); c.setLineDash([]);
     c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-    c.translate(0, 55);   // içerik dikeyde ortalansın
     const cx = W / 2;
-    try { const logo = await img('assets/img/logo.png'); c.drawImage(logo, cx - 70, 250, 140, 142); } catch { /* logo yoksa geç */ }
-    c.fillStyle = ink2; c.font = F(800, 38); c.fillText(t('ceFoot').toUpperCase(), cx, 460);
-    c.fillStyle = ink; c.font = F(900, 96); c.fillText(t('ceHead'), cx, 590);
+    // logo + üst yazı + başlık
+    logoP ||= img('assets/img/logo.png').catch(() => null);
+    const logo = await logoP;
+    if (logo) c.drawImage(logo, cx - 70, 235, 140, 142);
+    c.fillStyle = ink2; c.font = F(800, 40); c.fillText(t('ceFoot').toUpperCase(), cx, 445);
+    c.fillStyle = ink; c.font = F(900, 96); c.fillText(t('ceHead'), cx, 575);
+    c.fillStyle = ink2; c.font = F(600, 42); c.fillText(t('ceTo'), cx, 675);
     // isim: sığmazsa küçülür
-    let ns = 150; c.font = F(900, ns);
-    while (c.measureText(name).width > W - 700 && ns > 60) { ns -= 6; c.font = F(900, ns); }
-    c.fillStyle = orange; c.fillText(name, cx, 790);
+    let ns = 140; c.font = F(900, ns);
+    while (c.measureText(name).width > W - 760 && ns > 60) { ns -= 6; c.font = F(900, ns); }
+    c.fillStyle = th.a; c.fillText(name, cx, 835);
     const uw = Math.max(W * 0.42, c.measureText(name).width + 120);
-    c.fillStyle = ink; c.fillRect(cx - uw / 2, 830, uw, 7);
-    c.fillStyle = ink2; c.font = F(600, 44);
-    wrap(c, t('ceBody'), 1500).forEach((ln, k) => c.fillText(ln, cx, 940 + k * 62));
-    // çıkartmalar: bir ya da iki sıra
-    const st = 92, gap = 14, per = Math.min(items.length, 18), rows = Math.ceil(items.length / per);
-    const pics = await Promise.all(items.map((x) => svgImg(sticker(...x.ic)).catch(() => null)));
+    c.fillStyle = ink; c.fillRect(cx - uw / 2, 872, uw, 7);
+    // metin
+    c.fillStyle = ink2; c.font = F(600, 42);
+    const lines = wrap(c, body(), 1640);
+    lines.forEach((ln, k) => c.fillText(ln, cx, 975 + k * 60));
+    let y = 975 + (lines.length - 1) * 60 + 90;
+    // kazanılanlar: "10 Konu · 6 Görev · …"
+    const groups = [];
+    for (const x of items) { const g = groups.find((q) => q.kind === x.kind); g ? g.n++ : groups.push({ kind: x.kind, n: 1 }); }
+    c.fillStyle = ink; c.font = F(800, 34); c.fillText(groups.map((g) => `${g.n} ${g.kind}`).join('   ·   '), cx, y);
+    y += 45;
+    // çıkartmalar: en çok iki sıra
+    const st = 84, gap = 12, per = Math.min(Math.max(1, Math.ceil(items.length / 2)), 18), rows = Math.ceil(items.length / per);
+    const pics = await Promise.all(items.map((x) => pic(x.ic)));
     pics.forEach((p, k) => {
       if (!p) return;
       const r = Math.floor(k / per), inRow = r === rows - 1 ? items.length - r * per : per;
       const x0 = cx - (inRow * st + (inRow - 1) * gap) / 2;
-      c.drawImage(p, x0 + (k - r * per) * (st + gap), 1130 + r * (st + gap), st, st);
+      c.drawImage(p, x0 + (k - r * per) * (st + gap), y + r * (st + gap), st, st);
     });
+    y += rows * (st + gap) + 80;
     c.fillStyle = ink2; c.font = F(800, 38);
-    c.fillText(`${date}   ·   ${items.length} ${t('ceCount')}`, cx, 1130 + rows * (st + gap) + 90);
+    c.fillText(`${date}   ·   ${items.filter((x) => x.on).length} ${t('ceCount')}`, cx, Math.min(y, H - m - b - 90));
     return cv;
   }
   // tek JPEG görüntülü en küçük PDF (A4 yatay: 842 × 595 pt)
@@ -187,8 +230,8 @@ export default function init(api) {
     put(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
     return new Blob(parts, { type: 'application/pdf' });
   }
-  async function download(name, date) {
-    const cv = await drawCert(name === '…' ? '' : name, date);
+  async function download(name, date, drawn) {
+    const cv = drawn || await drawCert(name === '…' ? '' : name, date, THEMES[themeIx()]);
     const jpg = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.92)).then((bl) => bl.arrayBuffer()).then((ab) => new Uint8Array(ab));
     const blob = pdfFromJpeg(jpg, W, H);
     const safe = (name === '…' ? '' : name).replace(/ı/g, 'i').replace(/İ/g, 'I').normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase();
