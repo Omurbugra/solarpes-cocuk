@@ -3,6 +3,7 @@
 import { startTour } from './tour.js';
 
 const SEEN = 'solarpes-kids-tour';   // teklif bir kez gösterilir (Başlat ya da Sonra)
+const INTRO = 'solarpes-kids-intro'; // oyun tanıtımları: { day: 1, hunt: 1, shadow: 1 }
 
 const S = {
   tr: {
@@ -21,6 +22,23 @@ const S = {
     tour_t10: 'Sorular', tour_x10: 'Soruyu burada cevapla. Yanlış bilirsen ipucu gelir, tekrar dene!',
     tour_t11: 'Çıkartma albümü', tour_x11: 'Kazandığın bütün çıkartmalar burada toplanır. Hepsini toplayınca adına bir sertifika çıkar!',
     tour_t12: 'Hepsi bu kadar!', tour_x12: 'Dili buradan değiştirebilir, turu “Tur” düğmesiyle yeniden başlatabilirsin. İyi keşifler!',
+    tour_go: 'Hadi başla!',
+    // oyunlara ilk girişte kısa tanıtım
+    tour_d1t: 'Günün saati', tour_d1: 'Bu çubuk bir günün 24 saati. Sürükle ya da ▶’ye bas: güneş evin üstünde yol alır. Sarı tepe, panellerin ürettiği elektrik.',
+    tour_d2t: 'Mevsim ve hava', tour_d2: 'Yaz mı kış mı, güneşli mi bulutlu mu? Seç ve grafiğin nasıl değiştiğine bak.',
+    tour_d3t: 'Şimdi', tour_d3: 'Ev elektriği şu an nereden alıyor? Panellerden mi, bataryadan mı, şebekeden mi? Bu çubuk gösteriyor.',
+    tour_d4t: 'Enerjinin yolu', tour_d4: 'Oklar elektriğin panellerden eve, bataryaya ve arabaya nasıl aktığını gösterir. Saati değiştirince oklar da değişir.',
+    tour_d5t: 'Planla', tour_d5: 'Bunlar evin cihazları. Bloğu sürükleyip cihazın hangi saatte çalışacağını seç. Simgeye dokunursan cihaz kapanır.',
+    tour_d6t: 'Güneşten gelen pay', tour_d6: 'Cihazları güneşli saatlere koyarsan bu çubuk dolar: evin elektriğinin daha çoğu güneşten gelir.',
+    tour_d7t: 'Meydan okumalar', tour_d7: 'Bir meydan okuma başlat ve cihazları akıllıca yerleştir. 2 güneş toplarsan çıkartma senin!',
+    tour_d8t: 'Görevler', tour_d8: 'Bu görevleri yaptıkça kendiliğinden işaretlenir. Her biri albümüne bir çıkartma ekler.',
+    tour_h1t: 'Termal kamera', tour_h1: 'Şimdi kış gecesi. Bu renkler sıcaklığı gösterir: mor-mavi soğuk, sarı-beyaz sıcak.',
+    tour_h2t: 'Kaçak sayacı', tour_h2: '6 ısı kaçağı saklanıyor. Her bulduğunda bir nokta yanar.',
+    tour_h3t: 'Avlanma zamanı', tour_h3: 'Evi döndür ve en parlak yerlere dokun. Bulduğun kaçağın nedenini ve nasıl önleneceğini burada okursun.',
+    tour_s1t: 'Saat', tour_s1: 'Güneşi kaydır. Gölgeler sabah ve akşam uzun, öğlen kısa olur.',
+    tour_s2t: 'Mevsim', tour_s2: 'Kışın güneş alçakta kalır, gölgeler uzar. Yazın tepeye çıkar.',
+    tour_s3t: 'Paneller', tour_s3: 'Güneye ve doğuya bakan panellere şu an ne kadar güneş geldiğini burada görürsün.',
+    tour_s4t: 'Görevler', tour_s4: '“Göster”e bas, kamera ipucuna gitsin. Saati ve mevsimi doğru ayarla, çıkartmayı kap!',
   },
   en: {
     tourBtn: 'Tour', tourAria: 'Start the guided tour',
@@ -38,6 +56,22 @@ const S = {
     tour_t10: 'Questions', tour_x10: 'Answer the question here. If you get it wrong you get a hint, so try again!',
     tour_t11: 'Sticker album', tour_x11: 'All the stickers you win are collected here. Collect them all to get a certificate with your name!',
     tour_t12: 'That’s it!', tour_x12: 'Switch the language here, and restart the tour any time with the “Tour” button. Happy exploring!',
+    tour_go: 'Let’s go!',
+    tour_d1t: 'Time of day', tour_d1: 'This bar is the 24 hours of one day. Drag it or press ▶: the sun moves over the house. The yellow hill is the electricity the panels make.',
+    tour_d2t: 'Season and weather', tour_d2: 'Summer or winter, sunny or cloudy? Pick one and watch the chart change.',
+    tour_d3t: 'Right now', tour_d3: 'Where is the house getting its electricity right now? From the panels, the battery or the grid? This bar shows you.',
+    tour_d4t: 'The energy path', tour_d4: 'The arrows show how electricity flows from the panels to the house, the battery and the car. Change the time and the arrows change too.',
+    tour_d5t: 'Plan', tour_d5: 'These are the appliances in the house. Drag a block to choose when it runs. Tap the icon to switch it off.',
+    tour_d6t: 'Share from the sun', tour_d6: 'Put the appliances in the sunny hours and this bar fills up: more of the house’s electricity comes from the sun.',
+    tour_d7t: 'Challenges', tour_d7: 'Start a challenge and place the appliances cleverly. Collect 2 suns and the sticker is yours!',
+    tour_d8t: 'Missions', tour_d8: 'These missions tick themselves off as you do them. Each one adds a sticker to your album.',
+    tour_h1t: 'Thermal camera', tour_h1: 'It’s a winter night now. These colours show temperature: purple-blue is cold, yellow-white is warm.',
+    tour_h2t: 'Leak counter', tour_h2: '6 heat leaks are hiding. A dot lights up for each one you find.',
+    tour_h3t: 'Time to hunt', tour_h3: 'Turn the house and tap the brightest spots. You can read why each leak happens and how to stop it right here.',
+    tour_s1t: 'Time', tour_s1: 'Slide the sun. Shadows are long in the morning and evening and short at noon.',
+    tour_s2t: 'Season', tour_s2: 'In winter the sun stays low and shadows grow long. In summer it climbs high.',
+    tour_s3t: 'Panels', tour_s3: 'See how much sun the south- and east-facing panels are getting right now.',
+    tour_s4t: 'Tasks', tour_s4: 'Press “Show” and the camera goes to the clue. Set the right time and season and grab the sticker!',
   },
 };
 
@@ -131,8 +165,53 @@ export default function init(api) {
     offerEl.querySelector('.later').onclick = done;
     offerEl.querySelector('.go').onclick = () => { done(); run(); };
   }
-  api.tourResetOffer = () => { localStorage.removeItem(SEEN); offer(); };
+  api.tourResetOffer = () => { localStorage.removeItem(SEEN); localStorage.removeItem(INTRO); offer(); };
   ready().then(() => setTimeout(offer, 1800));
+
+  // Oyunlara (Bir gün, Isı kaçağı avı, Gölge dedektifi) ilk girişte kısa tanıtım: paneli adım adım,
+  // gerekirse kartı değiştirip aşağı kaydırarak gösterir. Her oyun bir kez; admin panelinden sıfırlanır.
+  const el = (sel) => () => document.querySelector(sel);
+  const dayTab = (k) => async () => { api.dayTab(k); await sleep(450); };
+  const INTROS = {
+    day: [
+      { el: '#dock .scrub', place: 'top', n: 'd1' },
+      { el: '#dock .dr', place: 'top', n: 'd2' },
+      { el: el('.dcard[data-card="now"] .src'), n: 'd3', before: dayTab('now') },
+      { el: el('.dcard[data-card="now"] .flowbox'), n: 'd4' },
+      { el: el('.dcard[data-card="plan"] .plan .dev'), n: 'd5', before: dayTab('plan') },
+      { el: el('.dcard[data-card="plan"] .share'), n: 'd6' },
+      { el: '#chal', n: 'd7', skip: () => !FEATURES.challenges },
+      { el: el('.dcard[data-card="goals"] .missions'), n: 'd8', before: dayTab('goals') },
+    ],
+    hunt: [
+      { el: '#irLegend', n: 'h1' },
+      { el: '#panel .counter', n: 'h2' },
+      { el: '#panel', n: 'h3' },
+    ],
+    shadow: [
+      { el: () => $('shSlider')?.parentElement, n: 's1' },
+      { el: () => document.querySelector('[data-ss]')?.closest('.seg'), n: 's2' },
+      { el: '.sh-pv', n: 's3' },
+      { el: '.sh-tasks', n: 's4' },
+    ],
+  };
+  const introSeen = () => { try { return JSON.parse(localStorage.getItem(INTRO) || '{}'); } catch { return {}; } };
+  let introT = 0;
+  function intro(m) {
+    clearTimeout(introT);
+    if (!INTROS[m] || ctl || api.navigating || location.hash === '#admin' || introSeen()[m]) return;
+    introT = setTimeout(() => {
+      if (api.mode !== m || ctl) return;
+      localStorage.setItem(INTRO, JSON.stringify({ ...introSeen(), [m]: 1 }));
+      offerEl?.remove(); offerEl = null;
+      const steps = INTROS[m].map((s) => ({ ...s, title: () => t(`tour_${s.n}t`), text: () => t(`tour_${s.n}`) }));
+      ctl = startTour(steps, {
+        labels: { next: t('tour_next'), back: t('tour_back'), done: t('tour_go'), close: t('tour_close'), tryIt: t('tour_tryIt') },
+        onEnd: () => { ctl = null; if (m === 'day' && api.mode === 'day') api.dayTab('now'); },
+      });
+    }, 1100);
+  }
+  api.hook('mode', intro);
 
   api.hook('lang', () => {
     label();

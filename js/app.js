@@ -101,7 +101,10 @@ controls.addEventListener('change', () => invalidate(true));
 const hemi = new THREE.HemisphereLight(0xf4f7ff, 0xb9a98c, 1.35);
 const sun = new THREE.DirectionalLight(0xfff3e2, 2.6);
 sun.castShadow = true;
-sun.shadow.mapSize.setScalar(isMobile() ? 2048 : 4096);
+// tümleşik ekran kartlarında (Intel vb.) 4096² gölge haritası çok ağır: 2048 yeterince keskin
+const gpuName = (() => { try { const g = renderer.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); return x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; } catch { return ''; } })();
+const weakGPU = /intel|uhd|iris|hd graphics|mali|adreno|powervr|swiftshader|llvmpipe|microsoft basic/i.test(gpuName);
+sun.shadow.mapSize.setScalar(isMobile() || weakGPU ? 2048 : 4096);
 Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 160 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.03;
@@ -264,7 +267,10 @@ Promise.all([matsP, glbP]).then(([raw, gltf]) => {
   cue(pinsBox, 'cue', 3200);
 }).catch((err) => {
   console.error(err);
-  $('loader').querySelector('p').textContent = t('failed');
+  const lp = $('loader').querySelector('p');
+  lp.textContent = t('failed');
+  lp.insertAdjacentHTML('beforeend', '<br><small style="opacity:.6"></small>');
+  lp.querySelector('small').textContent = String(err?.message || err).slice(0, 160);
 });
 
 /* ---------- garaj kapısı: kepenk gibi yukarıdan iner ---------- */
@@ -382,7 +388,13 @@ function sunAt(h, season) {
 }
 let night = 0;
 const GREY = ['#aeb6c2', '#dfe2e4'];
+// Güneş yalnızca gerçekten değişince yeniden kurulur: cihaz bloğu sürüklemek gibi güneşi oynatmayan güncellemeler
+// gölge haritasını (4096²) her karede yeniden çizdirmesin; zayıf ekran kartlarında bu sürücüyü sıfırlatıp 3B görüntüyü düşürüyordu.
+let sunKey = '', sunLast = null;
 function applySun(h, season, weather = 'sun') {
+  const key = h + '|' + season + '|' + weather;
+  if (key === sunKey && sunLast) return sunLast;
+  sunKey = key;
   const s = sunAt(h, season), elD = s.el / D2R, cloud = WEATHER[weather]?.k ?? 0;
   const dirUp = s.dir.clone();
   if (dirUp.y < 0.05) dirUp.y = 0.05;
@@ -404,7 +416,7 @@ function applySun(h, season, weather = 'sun') {
   stage.classList.toggle('night', elD < -2 || (night > 0.4));
   renderer.shadowMap.needsUpdate = true;
   invalidate();
-  return s;
+  return (sunLast = s);
 }
 
 /* ---------- etkin nokta pinleri ---------- */
@@ -506,6 +518,7 @@ function setMode(m, force = false) {
   if (ready) { applyOffset(); setView(HOME); }
   if (m === 'house') { swingCam(ready ? 1300 : 900); cue(pinsBox, 'cue', 3200); }
   if (!hint.hidden) cue(hint, 'hop', 1200);
+  if (!force) hooks.mode.forEach((f) => f(m));
 }
 document.addEventListener('click', (e) => { const el = e.target.closest('[data-mode]'); if (el) setMode(el.dataset.mode); });
 const extModes = {};
@@ -745,16 +758,50 @@ function bindTips() {
 }
 
 /* gün grafiği + cihaz şeritleri (aynı saat ekseni) */
-const CW = 300, CH = 104;
+// Grafik gerçek piksel ölçüsünde çizilir (viewBox = kutunun boyu). Eskiden 300×104'lük çizim
+// preserveAspectRatio="none" ile yatayda gerilip çizgiler non-scaling-stroke ile çiziliyordu; bu ikili,
+// bazı ekran kartlarında Chrome'un çizim motorunu (Skia) belirli bir eğri biçiminde çökertiyordu
+// (araba 13:15'e gelince ekran beyazlayıp 3B görüntü düşüyordu).
+let CW = 300, CH = 104;
+function chartSize() {
+  const svg = document.querySelector('.daychart svg');
+  if (svg && svg.clientWidth > 0) { CW = Math.round(svg.clientWidth); CH = Math.round(svg.clientHeight) || CH; }
+}
+const chartRO = new ResizeObserver(() => {
+  const svg = document.querySelector('.daychart svg');
+  if (!svg || mode !== 'day') return;
+  if (Math.round(svg.clientWidth) !== CW || Math.round(svg.clientHeight) !== CH) { redrawChart(); updateDay(); }
+});
 function chartSVG() {
+  chartSize();
   const sm = simulate(), X = (h) => (h / 24) * CW, Y = (v) => CH - 4 - (v / sm.maxY) * (CH - 16);
   const st = sm.steps;
-  const areaOf = (f) => `M0 ${CH - 4} ` + st.map((s) => `L${X(s.h).toFixed(1)} ${Y(f(s)).toFixed(1)}`).join(' ') + ` L${CW} ${CH - 4} Z`;
-  const use = st.map((s, i) => `${i ? 'L' : 'M'}${X(s.h).toFixed(1)} ${Y(s.need).toFixed(1)}`).join(' ');
+  // Alanlar sade biçimde çizilir: yalnızca sıfırın üstündeki tümsekler, her biri ayrı kapalı şekil; yinelenen ve
+  // aynı yükseklikte art arda gelen noktalar atılır. Taban boyunca uzanan, neredeyse sıfır kalınlıkta kenarlar
+  // bazı ekran kartlarında Chrome'un şekil doldurma kodunu (Skia) çökertip 3B görüntüyü düşürüyordu.
+  const base = CH - 4, r1 = (v) => Math.round(v * 10) / 10;
+  const clean = (pts) => {
+    const a = [];
+    for (const p of pts) { const q = [r1(p[0]), r1(p[1])], l = a[a.length - 1]; if (!l || l[0] !== q[0] || l[1] !== q[1]) a.push(q); }
+    return a.filter((p, i) => i === 0 || i === a.length - 1 || !(p[1] === a[i - 1][1] && p[1] === a[i + 1][1]));
+  };
+  const line = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join(' ');
+  const areaOf = (f) => {
+    let d = '', run = null;
+    st.forEach((s, i) => {
+      const x = X(s.h), y = Y(f(s)), up = base - y > 0.6;
+      if (up && !run) run = [[i ? X(st[i - 1].h) : x, base]];
+      if (up) run.push([x, y]);
+      else if (run) { run.push([x, base]); const c = clean(run); if (c.length > 2) d += line(c) + ' Z '; run = null; }
+    });
+    if (run) { run.push([X(st[st.length - 1].h), base]); const c = clean(run); if (c.length > 2) d += line(c) + ' Z'; }
+    return d.trim();
+  };
+  const use = line(clean(st.map((s) => [X(s.h), Y(s.need)])));
   const grid = [6, 12, 18].map((h) => `<line x1="${X(h)}" x2="${X(h)}" y1="0" y2="${CH - 4}" class="gl"/>`).join('');
   const [rise, set] = sunTimes(day.season);
   const sunL = [rise, set].map((h) => `<line class="sunl" x1="${X(h)}" x2="${X(h)}" y1="0" y2="${CH - 4}"/>`).join('');
-  return `<svg class="chart" viewBox="0 0 ${CW} ${CH}" preserveAspectRatio="none" aria-hidden="true">${grid}
+  return `<svg class="chart" viewBox="0 0 ${CW} ${CH}" aria-hidden="true">${grid}
     <path class="pva" d="${areaOf((s) => s.pv)}"/><path class="impa" d="${areaOf((s) => s.imp)}"/>${sunL}
     <path class="use" d="${use}"/><line class="now" id="cNow" x1="0" x2="0" y1="0" y2="${CH - 4}"/></svg>`;
 }
@@ -864,6 +911,9 @@ function dayPanel() {
       <div class="dr">${seasonSeg()}${weatherSeg()}${keyHTML()}</div>`;
   panel.before(dock);
   stage.classList.add('has-dock');
+  // grafik piksel ölçüsünde çizildiği için kutu boyu değişince yeniden çiz
+  chartRO.disconnect();
+  chartRO.observe(dock.querySelector('.daychart'));
   const sc = $('dScrub');
   const at = (x) => { const r = sc.querySelector('svg').getBoundingClientRect(); day.h = THREE.MathUtils.clamp(Math.round(((x - r.left) / r.width) * 96) / 4, 0, 24); stopPlay(); updateDay(); };
   sc.addEventListener('pointerdown', (e) => { sc.setPointerCapture(e.pointerId); at(e.clientX); });
@@ -1099,12 +1149,44 @@ function albumItems() {
 function renderAlbum() {
   const items = albumItems();
   $('stickers').innerHTML = items.map((x) =>
-    `<div class="sticker ${x.on ? '' : 'lock'} ${x.on && fresh.has(x.id) ? 'new' : ''}" data-id="${x.id}">${sticker(...x.ic)}<small>${x.kind}</small><b>${x.name}</b></div>`).join('');
+    `<div class="sticker ${x.on ? '' : 'lock'} ${x.on && fresh.has(x.id) ? 'new' : ''}" data-id="${x.id}" role="button" tabindex="0" title="${t('stGo')}">${sticker(...x.ic)}<small>${x.kind}</small><b>${x.name}</b><span class="st-go">${t('stGo')} →</span></div>`).join('');
   $('albumN').textContent = items.filter((x) => x.on).length;
   $('albumT').textContent = items.length;
   fresh.clear();
   hooks.album.forEach((f) => f(items));
 }
+// Albümde çıkartmaya tıklayınca: o çıkartmanın kazanıldığı yere götür ve orayı kısa süre parlat.
+const stickerGo = {};            // eklentiler: id → () => öğe (yerine götürür, parlatılacak öğeyi döndürür)
+function spot(el) {
+  if (!el) return;
+  const sc = el.closest('.pscroll, .panel');
+  if (sc && sc.scrollHeight > sc.clientHeight + 2) {
+    const r = el.getBoundingClientRect(), c = sc.getBoundingClientRect();
+    sc.scrollTo({ top: sc.scrollTop + r.top - c.top - Math.max(8, (c.height - r.height) / 2), behavior: calm() ? 'auto' : 'smooth' });
+  }
+  if (isMobile() || !el.closest('.stage')) el.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' });
+  el.classList.remove('spot'); void el.offsetWidth; el.classList.add('spot');
+  setTimeout(() => el.classList.remove('spot'), 2700);
+}
+let navigating = false;
+async function goSticker(id) {
+  navigating = true;
+  try { await goStickerTo(id); } finally { navigating = false; }
+}
+async function goStickerTo(id) {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const toStage = async (m) => {
+    scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+    if (mode !== m) { setMode(m); await wait(700); } else await wait(250);
+  };
+  if (id.startsWith('t-')) { await toStage('house'); openTopic(id.slice(2)); await wait(500); return spot(panel.querySelector('.quiz') || panel); }
+  if (id.startsWith('m-')) { day.tab = 'goals'; if (mode === 'day') layDeck(); await toStage('day'); return spot($('ms-' + id.slice(2))); }
+  if (id === 'h-detective') { await toStage('hunt'); return spot(panel.querySelector('.counter') || panel); }
+  const f = stickerGo[id] || Object.entries(stickerGo).find(([k]) => k.endsWith('*') && id.startsWith(k.slice(0, -1)))?.[1];
+  if (f) { const el = await f(id, { toStage, wait }); spot(el); }
+}
+$('stickers').addEventListener('click', (e) => { const s = e.target.closest('.sticker'); if (s) goSticker(s.dataset.id); });
+$('stickers').addEventListener('keydown', (e) => { const s = e.target.closest('.sticker'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); goSticker(s.dataset.id); } });
 // Çıkartma kazanıldığında: ekranda belirir, "Çıkartmalar" bağlantısına uçar, albüme eklenir.
 let unseen = 0;
 const toastQ = [];
@@ -1174,10 +1256,10 @@ function winAll() {
 
 /* ---------- eklentiler (js/features.js ile aç/kapat) ----------
    Her eklenti kendi dosyasında, kendi metinleriyle: bir bayrağı false yapmak ya da dosyayı silmek onu tamamen kaldırır. */
-const hooks = { dayPanel: [], dayBind: [], dayUpdate: [], album: [], lang: [], reset: [], win: [] };
+const hooks = { dayPanel: [], dayBind: [], dayUpdate: [], album: [], lang: [], reset: [], win: [], mode: [] };
 const api = {
   THREE, $, icon, sticker, D2R, SOLAR_NOON, SEASONS, WEATHERS, DEVICES, DEV_DEFAULT, ARRAYS, CAP, panel, stage,
-  get lang() { return lang; }, get prog() { return prog; }, get mode() { return mode; }, day,
+  get lang() { return lang; }, get prog() { return prog; }, get mode() { return mode; }, get navigating() { return navigating; }, day,
   t, fmt, fmt0, pct, hhmm, band, save, award, has: (id) => !!prog.extra[id],
   addStrings(s) { for (const l in s) Object.assign(UI[l], s[l]); },
   addSticker(x) { extraStickers.push(x); renderAlbum(); },
@@ -1190,6 +1272,9 @@ const api = {
   invalidate,
   TOPICS, MISSIONS, LEAKS, renderAlbum, refreshPins, resetAll, winAll, swingCam, HOME,
   closeTopic: () => closeTopic(), FEATURES,
+  // albüm tıklaması: id (ya da 'önek*') için yönlendirici; gün paneli kartını değiştir
+  stickerGo(id, f) { stickerGo[id] = f; }, spot,
+  dayTab(k) { day.tab = k; if (mode === 'day') { layDeck(); const c = panel.querySelector(`.dcard[data-card="${k}"] .pscroll`); if (c) c.scrollTop = 0; } },
 };
 for (const [k, on] of Object.entries(FEATURES)) {
   if (!on) continue;
@@ -1199,6 +1284,24 @@ for (const [k, on] of Object.entries(FEATURES)) {
 
 /* ---------- çizim döngüsü ---------- */
 let dirty = true, moving = 0;
+// Ekran kartı 3B bağlamı düşürürse (sürücü sıfırlaması): geri gelmesini bekle, gelmezse sayfayı sessizce yenile.
+let glLost = false, glLostT = 0;
+renderer.domElement.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  glLost = true;
+  console.warn('WebGL bağlamı kayboldu, geri bekleniyor. GPU:', gpuName || '?');
+  clearTimeout(glLostT);
+  // en fazla dakikada bir yenile (sürücü sürekli düşüyorsa döngüye girmesin)
+  const last = +sessionStorage.getItem('solarpes-kids-glreload') || 0;
+  glLostT = setTimeout(() => { if (glLost && Date.now() - last > 60000) { sessionStorage.setItem('solarpes-kids-glreload', Date.now()); location.reload(); } }, 3000);
+});
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  glLost = false;
+  clearTimeout(glLostT);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  renderer.shadowMap.needsUpdate = true;
+  invalidate(true);
+});
 function invalidate(move) { dirty = true; if (move) moving = performance.now(); }
 function frame(now) {
   requestAnimationFrame(frame);
@@ -1230,6 +1333,7 @@ function frame(now) {
   }
   if (!dirty && !anim) { if (now - moving < 400) occlusion(now); return; }
   dirty = false;
+  if (glLost) return;
   renderer.render(scene, camera);
   placePins();
   if (now - moving > 150) occlusion(now);

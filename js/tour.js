@@ -65,7 +65,26 @@ export function startTour(steps, opts = {}) {
   const hole = root.querySelector('.tour-hole'), tip = root.querySelector('.tour-tip'), body = root.querySelector('.tour-body'), arrow = root.querySelector('.tour-arrow');
   const blocks = [...root.querySelectorAll('.tour-block')];
   const prevFocus = document.activeElement;
-  let i = -1, target = null, step = null, raf = 0, alive = true, token = 0, unclick = null;
+  let i = -1, target = null, step = null, raf = 0, alive = true, token = 0, unclick = null, clips = [];
+  // hedefi saran kaydırma kutuları (panel içi listeler gibi)
+  function scrollers(el) {
+    const out = [];
+    for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+      const o = getComputedStyle(a).overflowY;
+      if ((o === 'auto' || o === 'scroll' || o === 'hidden') && a.scrollHeight > a.clientHeight + 2) out.push(a);
+    }
+    return out;
+  }
+  // önce iç kutuları kaydır: öğe kutunun içinde görünür olsun (sayfa kendisi kaydırılmaz)
+  function revealInside(el, smooth) {
+    for (const s of scrollers(el)) {
+      if (getComputedStyle(s).overflowY === 'hidden') continue;
+      const r = el.getBoundingClientRect(), c = s.getBoundingClientRect();
+      if (r.top >= c.top + 4 && r.bottom <= c.bottom - 4) continue;
+      const dy = r.height > c.height - 16 ? r.top - c.top - 8 : r.top - c.top - (c.height - r.height) / 2;
+      s.scrollTo({ top: s.scrollTop + dy, behavior: smooth ? 'smooth' : 'auto' });
+    }
+  }
 
   const list = () => steps.filter((s) => !resolve(s.skip));
   function find(s) {
@@ -77,8 +96,10 @@ export function startTour(steps, opts = {}) {
     const vw = innerWidth, vh = innerHeight;
     if (!target) return { x: vw / 2, y: vh / 2, w: 0, h: 0 };
     const r = target.getBoundingClientRect(), p = step.pad ?? 8;
-    // ekrandan taşan öğeyi görünen kısmına kırp
-    const x0 = Math.max(4, r.left - p), y0 = Math.max(4, r.top - p), x1 = Math.min(vw - 4, r.right + p), y1 = Math.min(vh - 4, r.bottom + p);
+    // ekrandan ya da kaydırma kutusundan taşan öğeyi görünen kısmına kırp
+    let cx0 = 4, cy0 = 4, cx1 = vw - 4, cy1 = vh - 4;
+    for (const s of clips) { const c = s.getBoundingClientRect(); cx0 = Math.max(cx0, c.left); cy0 = Math.max(cy0, c.top); cx1 = Math.min(cx1, c.right); cy1 = Math.min(cy1, c.bottom); }
+    const x0 = Math.max(cx0, r.left - p), y0 = Math.max(cy0, r.top - p), x1 = Math.min(cx1, r.right + p), y1 = Math.min(cy1, r.bottom + p);
     return { x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) };
   }
 
@@ -135,10 +156,17 @@ export function startTour(steps, opts = {}) {
     // hedef geç görünebilir (sekme değişimi, yükleme): kısa süre bekle
     target = find(step);
     for (let k = 0; !target && step.el && k < 20; k++) { await sleep(100); if (my !== token) return; target = find(step); }
+    clips = [];
     if (target) {
       // açılış animasyonundaki öğe için ölçmeden önce kısa bekle; çoğu görünüyorsa sayfayı kaydırma
       await sleep(250);
       if (my !== token) return;
+      clips = scrollers(target);
+      if (clips.some((s) => getComputedStyle(s).overflowY !== 'hidden')) {
+        revealInside(target, !calm());
+        await sleep(calm() ? 50 : 450);
+        if (my !== token) return;
+      }
       const r = target.getBoundingClientRect();
       const seen = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / Math.max(1, Math.min(r.height, innerHeight));
       if (seen < 0.8) {

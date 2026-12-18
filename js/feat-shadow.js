@@ -74,6 +74,7 @@ export default function init(api) {
   api.addStrings(S);
   document.head.insertAdjacentHTML('beforeend', `<style data-feat="shadow">${CSS}</style>`);
   for (const g of TASKS) api.addSticker({ id: 'x-sh-' + g.key, icon: g.icon, color: g.color, name: () => t('n' + g.key.slice(1)), kind: () => t('stSh') });
+  api.stickerGo?.('x-sh-*', async (id, { toStage, wait }) => { await toStage('shadow'); await wait(150); return $(id.slice(2)); });
 
   // sekme ve gezinme bağlantısı
   const tab = document.createElement('button');

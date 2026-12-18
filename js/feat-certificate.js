@@ -1,4 +1,4 @@
-// Eklenti: albüm tamamlanınca isimli "Enerji Dedektifi" sertifikası (yazdırılabilir).
+// Eklenti: albüm tamamlanınca isimli "Enerji Dedektifi" sertifikası (tek sayfalık A4 PDF olarak indirilir).
 // Kaldırmak için: features.js içinde certificate: false (ya da bu dosyayı sil).
 const S = {
   tr: {
@@ -11,7 +11,7 @@ const S = {
     ceHead: 'Enerji Dedektifi Sertifikası',
     ceBody: 'güneşli evi baştan sona keşfetti, enerjinin yolunu izledi, ısı kaçaklarını buldu ve albümündeki bütün çıkartmaları topladı.',
     ceCount: 'çıkartma',
-    cePrint: 'Yazdır', ceClose: 'Kapat',
+    cePrint: 'İndir (PDF)', ceClose: 'Kapat', ceMaking: 'Hazırlanıyor…', ceFail: 'Sertifika indirilemedi, lütfen tekrar dene.', ceFile: 'sertifika',
     ceFoot: 'SolarPES · Güneşli Ev',
   },
   en: {
@@ -24,7 +24,7 @@ const S = {
     ceHead: 'Energy Detective Certificate',
     ceBody: 'explored the sunny house from top to bottom, followed the energy, found the heat leaks and collected every sticker in the album.',
     ceCount: 'stickers',
-    cePrint: 'Print', ceClose: 'Close',
+    cePrint: 'Download (PDF)', ceClose: 'Close', ceMaking: 'Preparing…', ceFail: 'The certificate could not be downloaded, please try again.', ceFile: 'certificate',
     ceFoot: 'SolarPES · Sunny House',
   },
 };
@@ -106,10 +106,99 @@ export default function init(api) {
     const esc_ = (e) => { if (e.key === 'Escape') close(); };
     document.addEventListener('keydown', esc_);
     ov.querySelector('[data-x]').onclick = close;
-    ov.querySelector('[data-p]').onclick = () => print();
+    const dl = ov.querySelector('[data-p]');
+    dl.onclick = async () => {
+      if (dl.disabled) return;
+      dl.disabled = true; dl.textContent = t('ceMaking');
+      try { await download(name, date); } catch (e) { console.error(e); alert(t('ceFail')); }
+      dl.disabled = false; dl.textContent = t('cePrint');
+    };
     ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
     ov.querySelector('[data-p]').focus();
   }
+  /* --- indirme: sertifika bir tuvale çizilir, tek sayfalık A4 yatay PDF olarak kaydedilir (yazıcı ayarı gerekmez) --- */
+  const W = 2480, H = 1754;   // A4 yatay, ~212 dpi
+  const img = (src) => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+  const svgImg = (svg) => img('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" ')));
+  // roundRect her tarayıcıda yok (eski Safari): yay ile çiz
+  function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+  function wrap(ctx, text, maxW) {
+    const out = []; let line = '';
+    for (const w of text.split(' ')) { const tr = line ? line + ' ' + w : w; if (ctx.measureText(tr).width > maxW && line) { out.push(line); line = w; } else line = tr; }
+    if (line) out.push(line);
+    return out;
+  }
+  async function drawCert(name, date) {
+    const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+    const ink = css('--ink') || '#1d2752', ink2 = css('--ink2') || '#48507a', yellow = css('--yellow') || '#ffc83d', orange = css('--orange') || '#ff8a3d';
+    const F = (w, s) => `${w} ${s}px Figtree, system-ui, sans-serif`;
+    try { await Promise.all([document.fonts.load(F(900, 80)), document.fonts.load(F(700, 40)), document.fonts.load(F(800, 30))]); } catch { /* yedek yazı tipi */ }
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+    // çerçeve: sarı kalın kenar, içte turuncu kesik çizgi
+    const m = 70, b = 44;
+    c.fillStyle = '#fffdf6'; rr(c, m, m, W - 2 * m, H - 2 * m, 50); c.fill();
+    c.strokeStyle = yellow; c.lineWidth = b; rr(c, m + b / 2, m + b / 2, W - 2 * m - b, H - 2 * m - b, 36); c.stroke();
+    c.strokeStyle = orange; c.lineWidth = 8; c.setLineDash([28, 18]);
+    rr(c, m + b + 36, m + b + 36, W - 2 * (m + b + 36), H - 2 * (m + b + 36), 20); c.stroke(); c.setLineDash([]);
+    c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    c.translate(0, 55);   // içerik dikeyde ortalansın
+    const cx = W / 2;
+    try { const logo = await img('assets/img/logo.png'); c.drawImage(logo, cx - 70, 250, 140, 142); } catch { /* logo yoksa geç */ }
+    c.fillStyle = ink2; c.font = F(800, 38); c.fillText(t('ceFoot').toUpperCase(), cx, 460);
+    c.fillStyle = ink; c.font = F(900, 96); c.fillText(t('ceHead'), cx, 590);
+    // isim: sığmazsa küçülür
+    let ns = 150; c.font = F(900, ns);
+    while (c.measureText(name).width > W - 700 && ns > 60) { ns -= 6; c.font = F(900, ns); }
+    c.fillStyle = orange; c.fillText(name, cx, 790);
+    const uw = Math.max(W * 0.42, c.measureText(name).width + 120);
+    c.fillStyle = ink; c.fillRect(cx - uw / 2, 830, uw, 7);
+    c.fillStyle = ink2; c.font = F(600, 44);
+    wrap(c, t('ceBody'), 1500).forEach((ln, k) => c.fillText(ln, cx, 940 + k * 62));
+    // çıkartmalar: bir ya da iki sıra
+    const st = 92, gap = 14, per = Math.min(items.length, 18), rows = Math.ceil(items.length / per);
+    const pics = await Promise.all(items.map((x) => svgImg(sticker(...x.ic)).catch(() => null)));
+    pics.forEach((p, k) => {
+      if (!p) return;
+      const r = Math.floor(k / per), inRow = r === rows - 1 ? items.length - r * per : per;
+      const x0 = cx - (inRow * st + (inRow - 1) * gap) / 2;
+      c.drawImage(p, x0 + (k - r * per) * (st + gap), 1130 + r * (st + gap), st, st);
+    });
+    c.fillStyle = ink2; c.font = F(800, 38);
+    c.fillText(`${date}   ·   ${items.length} ${t('ceCount')}`, cx, 1130 + rows * (st + gap) + 90);
+    return cv;
+  }
+  // tek JPEG görüntülü en küçük PDF (A4 yatay: 842 × 595 pt)
+  function pdfFromJpeg(jpg, w, h) {
+    const enc = new TextEncoder(), parts = [], offs = [];
+    let len = 0;
+    const put = (x) => { const u = typeof x === 'string' ? enc.encode(x) : x; parts.push(u); len += u.length; };
+    const obj = (n, body) => { offs[n] = len; put(`${n} 0 obj\n`); body(); put('\nendobj\n'); };
+    put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    const draw = 'q 842 0 0 595 0 0 cm /Im0 Do Q';
+    obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+    obj(2, () => put('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+    obj(3, () => put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'));
+    obj(4, () => { put(`<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); put(jpg); put('\nendstream'); });
+    obj(5, () => put(`<< /Length ${draw.length} >>\nstream\n${draw}\nendstream`));
+    const xref = len;
+    put('xref\n0 6\n0000000000 65535 f \n' + [1, 2, 3, 4, 5].map((n) => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join(''));
+    put(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+  async function download(name, date) {
+    const cv = await drawCert(name === '…' ? '' : name, date);
+    const jpg = await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.92)).then((bl) => bl.arrayBuffer()).then((ab) => new Uint8Array(ab));
+    const blob = pdfFromJpeg(jpg, W, H);
+    const safe = (name === '…' ? '' : name).replace(/ı/g, 'i').replace(/İ/g, 'I').normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-').toLowerCase();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${t('ceFile')}${safe ? '-' + safe : ''}.pdf`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  api.certDownload = download;
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   api.hook('album', render);
   render(api.albumItems());

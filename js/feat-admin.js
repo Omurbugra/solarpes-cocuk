@@ -89,7 +89,7 @@ export default function init(api) {
         <button class="btn" type="button" data-a="go">Bu soruya git</button></div><p class="note">Önceki sorular çözülmüş sayılır; bölge çıkartmaları verilmez.</p></div>` : ''}
       ${api.tourStart ? `<div><h4>Tur</h4><div class="arow">
         <button class="btn" type="button" data-a="tour">Turu başlat</button>
-        <button class="btn" type="button" data-a="offer">İlk ziyaret teklifini yeniden göster</button></div></div>` : ''}
+        <button class="btn" type="button" data-a="offer">Tur teklifini ve oyun tanıtımlarını yeniden göster</button></div></div>` : ''}
       <div><h4>Görünüm</h4><div class="arow"><button class="btn" type="button" data-a="lang">Dili değiştir (TR/EN)</button></div></div>
       <div><h4>Tehlikeli</h4><div class="arow"><button class="btn warn" type="button" data-a="all">Her şeyi sıfırla</button></div>
         <p class="note">Bu tarayıcıdaki tüm ilerlemeyi, adı, dili ve tur bilgisini siler; sayfa yenilenir.</p></div>

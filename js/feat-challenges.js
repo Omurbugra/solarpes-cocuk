@@ -61,6 +61,7 @@ export default function init(api) {
   api.addStrings(S);
   document.head.insertAdjacentHTML('beforeend', `<style data-feat="challenges">${CSS}</style>`);
   for (const c of CH) api.addSticker({ id: 'x-ch-' + c.key, icon: c.icon, color: c.color, name: () => t(c.key), kind: () => t('stCh') });
+  api.stickerGo?.('x-ch-*', async (id, { toStage, wait }) => { api.dayTab('plan'); await toStage('day'); await wait(200); return $('chal')?.querySelector('[data-c="' + id.slice(5) + '"]') || $('chal'); });
 
   let active = null;
   const best = {};

@@ -167,6 +167,7 @@ export default function init(api) {
   api.addStrings(S);
   document.head.insertAdjacentHTML('beforeend', `<style data-feat="lessons">${CSS}</style>`);
   for (const rg of REGIONS) api.addSticker({ id: 'x-ders-' + rg.key, icon: rg.icon, color: rg.color, name: () => rg[api.lang].st, kind: () => t('stLe') });
+  api.stickerGo?.('x-ders-*', async () => sec.querySelector('.board') || sec);
 
   const N = QUESTIONS.length;
   let st = load();
@@ -282,7 +283,7 @@ export default function init(api) {
     if (k !== q.a) { wrong.add(k); renderCard(); return; }
     const i = st.n;
     st.n++; save(); wrong = new Set();
-    const last = QUESTIONS.findLastIndex((x) => x.r === q.r) === i;
+    const last = !QUESTIONS.slice(i + 1).some((x) => x.r === q.r);
     just = { i, region: last };
     if (last) api.award('x-ders-' + REGIONS[q.r].key);
     render();
