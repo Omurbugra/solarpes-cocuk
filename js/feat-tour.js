@@ -47,7 +47,7 @@ const CSS = `
 .tourbtn:hover { background: #ffd666; }
 .tour-offer { position: fixed; z-index: 70; width: min(300px, calc(100vw - 24px)); background: #fff; color: var(--ink); border-radius: 20px; padding: 14px 16px; box-shadow: var(--shadow), 0 0 0 3px var(--yellow);
   animation: tourOffer .5s cubic-bezier(.2, 1.5, .5, 1); }
-.tour-offer::before { content: ''; position: absolute; top: -8px; right: var(--ax, 40px); width: 16px; height: 16px; background: #fff; rotate: 45deg; border-radius: 3px; box-shadow: -3px -3px 0 0 var(--yellow); }
+.tour-offer::before { content: ''; position: absolute; top: -8px; left: var(--ax, 40px); width: 16px; height: 16px; background: #fff; rotate: 45deg; border-radius: 3px; box-shadow: -3px -3px 0 0 var(--yellow); }
 .tour-offer p { font-weight: 800; font-size: 16px; margin-bottom: 10px; }
 .tour-offer .row { display: flex; gap: 8px; }
 .tour-offer button { border: 0; border-radius: 999px; font-weight: 800; padding: 9px 16px; font-size: 15px; }
