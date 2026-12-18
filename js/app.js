@@ -1155,16 +1155,26 @@ function bumpBadge() {
 new IntersectionObserver((es) => {
   if (es.some((e) => e.isIntersecting)) { unseen = 0; document.querySelector('.albumlink .badge')?.remove(); }
 }, { threshold: 0.25 }).observe($('stickers'));
-$('resetBtn').onclick = () => {
-  if (!confirm(t('resetAsk'))) return;
+function resetAll() {
   prog = { topics: {}, seen: {}, missions: {}, leaks: {}, extra: {} };
   lastLeak = null; save(); renderAlbum(); refreshPins(); renderPanel();
   hooks.reset.forEach((f) => f());
-};
+}
+$('resetBtn').onclick = () => { if (confirm(t('resetAsk'))) resetAll(); };
+// Yönetici: tüm çıkartmaları tek seferde aç (eklentiler 'win' kancasıyla kendi durumlarını tamamlar).
+function winAll() {
+  for (const tp of TOPICS) { prog.topics[tp.key] = true; prog.seen[tp.key] = true; }
+  for (const m of MISSIONS) prog.missions[m] = true;
+  for (const l of LEAKS) prog.leaks[l.key] = true;
+  for (const x of extraStickers) prog.extra[x.id] = true;
+  save();
+  hooks.win.forEach((f) => f());
+  renderAlbum(); refreshPins(); renderPanel();
+}
 
 /* ---------- eklentiler (js/features.js ile aç/kapat) ----------
    Her eklenti kendi dosyasında, kendi metinleriyle: bir bayrağı false yapmak ya da dosyayı silmek onu tamamen kaldırır. */
-const hooks = { dayPanel: [], dayBind: [], dayUpdate: [], album: [], lang: [], reset: [] };
+const hooks = { dayPanel: [], dayBind: [], dayUpdate: [], album: [], lang: [], reset: [], win: [] };
 const api = {
   THREE, $, icon, sticker, D2R, SOLAR_NOON, SEASONS, WEATHERS, DEVICES, DEV_DEFAULT, ARRAYS, CAP, panel, stage,
   get lang() { return lang; }, get prog() { return prog; }, get mode() { return mode; }, day,
@@ -1178,6 +1188,8 @@ const api = {
   setDay(o) { Object.assign(day, o); },
   cue, demoRange, calm,
   invalidate,
+  TOPICS, MISSIONS, LEAKS, renderAlbum, refreshPins, resetAll, winAll, swingCam, HOME,
+  closeTopic: () => closeTopic(), FEATURES,
 };
 for (const [k, on] of Object.entries(FEATURES)) {
   if (!on) continue;

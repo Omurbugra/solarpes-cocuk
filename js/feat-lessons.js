@@ -323,5 +323,10 @@ export default function init(api) {
   render();
   api.hook('lang', render);
   api.hook('reset', restart);
+  // Yönetici paneli için: yolu n. soruya taşı (0 = baştan, N = hepsi çözüldü).
+  const goTo = (n) => { cancelAnimationFrame(hopRaf); st = { n: Math.max(0, Math.min(N, n | 0)) }; save(); view = st.n; just = null; wrong = new Set(); pawnL = Math.min(view, N - 1); render(); };
+  api.lessonsGo = goTo;
+  api.lessonsN = () => [st.n, N];
+  api.hook('win', () => goTo(N));
 }
 

@@ -190,7 +190,7 @@ img { max-width: 100%; height: auto; }
 .topic-rows .chips { width: 100%; flex-wrap: nowrap; }
 .topic-rows .chip { flex: 1 1 auto; text-align: left; line-height: 1.2; }
 .topic-rows .chip i { flex-shrink: 0; }
-@container (min-width: 355px) and (max-width: 559px) {
+@container (min-width: 330px) and (max-width: 559px) {
   .topic-rows .chips:nth-child(1) { --split: 61%; }
   .topic-rows .chips:nth-child(2) { --split: 35%; }
   .topic-rows .chips:nth-child(3) { --split: 70%; }
@@ -204,6 +204,12 @@ img { max-width: 100%; height: auto; }
 }
 @container (min-width: 560px) {
   .topic-rows .chips { display: contents; }
+}
+/* dik tablet: panel tam genişlikte, konular eşit sütunlu düzgün ızgarada */
+@media (min-width: 600px) and (max-width: 900px) {
+  .topic-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  .topic-rows .chips { display: contents; }
+  .topic-rows .chip { min-height: 44px; }
 }
 .chip { border: 0; border-radius: 999px; padding: 7px 12px 7px 7px; font-weight: 700; font-size: 14px; background: #f5f0e4; display: inline-flex; align-items: center; gap: 7px; }
 .chip i { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--yellow); }
@@ -482,6 +488,35 @@ html[lang="tr"] .lang-en, html[lang="en"] .lang-tr { display: none; }
   .ft-eu { flex-direction: column; align-items: flex-start; }
   .pin { width: 34px; height: 34px; margin: -17px 0 0 -17px; }
   .pin svg { width: 19px; height: 19px; }
+}
+/* ---------- yatay tablet ve küçük dizüstü ---------- */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .panel { width: 380px; right: 12px; }
+  .topic-rows .chip { font-size: 13px; padding-right: 9px; gap: 5px; }
+  .scene-head h1 { font-size: clamp(28px, 3.4vw, 40px); }
+  .tab { font-size: 15px; }
+}
+/* alçak yatay ekran (telefon yan çevrilmiş) */
+@media (max-width: 900px) and (orientation: landscape) and (max-height: 500px) {
+  .gl, .pins { height: 88vh; min-height: 300px; }
+  .pins { height: 88vh; min-height: 300px; }
+  .stage { background: linear-gradient(180deg, var(--sky-top), var(--sky-bot) 88vh, var(--paper) 88vh); }
+  .hint { display: none; }
+  .scene-head h1 { font-size: 20px; }
+  .scene-top { gap: 6px; padding-top: 8px; }
+  .zoom { top: calc(88vh - 160px); }
+}
+/* ---------- dokunmatik ekran ---------- */
+@media (hover: none) {
+  /* parmak için büyük dokunma alanı (görünüş aynı) */
+  .pin::after, .zoom button::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
+  .zoom button { position: relative; }
+  .chip, .btn-soft, .seg button { min-height: 40px; }
+}
+@media (max-width: 380px) {
+  .scene-head h1 { font-size: 23px; }
+  .albumlink { padding: 6px 10px; font-size: 13px; }
+  .lang { padding: 5px 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
